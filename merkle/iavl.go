@@ -4,8 +4,6 @@ import (
     "crypto/sha256"
 )
 
-const HASH_BYTE_SIZE int = 4+32
-
 // Immutable AVL Tree (wraps the Node root)
 
 type IAVLTree struct {
@@ -39,7 +37,7 @@ func (self *IAVLTree) Height() uint8 {
 }
 
 func (self *IAVLTree) Has(key Key) bool {
-    return self.root.Has(self.db, key)
+    return self.root.has(self.db, key)
 }
 
 func (self *IAVLTree) Put(key Key, value Value) (updated bool) {
@@ -59,7 +57,7 @@ func (self *IAVLTree) Save() {
 }
 
 func (self *IAVLTree) Get(key Key) (value Value) {
-    return self.root.Get(self.db, key)
+    return self.root.get(self.db, key)
 }
 
 func (self *IAVLTree) Remove(key Key) (value Value, err error) {
@@ -70,6 +68,36 @@ func (self *IAVLTree) Remove(key Key) (value Value, err error) {
     self.root = newRoot
     return value, nil
 }
+
+func (self *IAVLTree) Iterator() NodeIterator {
+    pop := func (stack []*IAVLNode) ([]*IAVLNode, *IAVLNode) {
+        if len(stack) <= 0 {
+            return stack, nil
+        } else {
+            return stack[0:len(stack)-1], stack[len(stack)-1]
+        }
+    }
+
+    stack := make([]*IAVLNode, 0, 10)
+    var cur *IAVLNode = self.root
+    var itr NodeIterator
+    itr = func()(tn Node) {
+        if len(stack) > 0 || cur != nil {
+            for cur != nil {
+                stack = append(stack, cur)
+                cur = cur.leftFilled(self.db)
+            }
+            stack, cur = pop(stack)
+            tn = cur
+            cur = cur.rightFilled(self.db)
+            return tn
+        } else {
+            return nil
+        }
+    }
+    return itr
+}
+
 
 // Node
 
@@ -127,16 +155,6 @@ func (self *IAVLNode) Value() Value {
     return self.value
 }
 
-func (self *IAVLNode) Left(db Db) Node {
-    if self.left == nil { return nil }
-    return self.leftFilled(db)
-}
-
-func (self *IAVLNode) Right(db Db) Node {
-    if self.right == nil { return nil }
-    return self.rightFilled(db)
-}
-
 func (self *IAVLNode) Size() uint64 {
     if self == nil { return 0 }
     return self.size
@@ -147,25 +165,25 @@ func (self *IAVLNode) Height() uint8 {
     return self.height
 }
 
-func (self *IAVLNode) Has(db Db, key Key) (has bool) {
+func (self *IAVLNode) has(db Db, key Key) (has bool) {
     if self == nil { return false }
     if self.key.Equals(key) {
         return true
     } else if key.Less(self.key) {
-        return self.leftFilled(db).Has(db, key)
+        return self.leftFilled(db).has(db, key)
     } else {
-        return self.rightFilled(db).Has(db, key)
+        return self.rightFilled(db).has(db, key)
     }
 }
 
-func (self *IAVLNode) Get(db Db, key Key) (value Value) {
+func (self *IAVLNode) get(db Db, key Key) (value Value) {
     if self == nil { return nil }
     if self.key.Equals(key) {
         return self.value
     } else if key.Less(self.key) {
-        return self.leftFilled(db).Get(db, key)
+        return self.leftFilled(db).get(db, key)
     } else {
-        return self.rightFilled(db).Get(db, key)
+        return self.rightFilled(db).get(db, key)
     }
 }
 
@@ -210,13 +228,6 @@ func (self *IAVLNode) Save(db Db) {
     self.flags |= IAVLNODE_FLAG_PERSISTED
 }
 
-// TODO: don't clear the hash if the value hasn't changed.
-func (self *IAVLNode) Put(db Db, key Key, value Value) (_ Node, updated bool) {
-    node, updated := self.put(db, key, value)
-    if node == nil { panic("unexpected nil node in put") }
-    return node, updated
-}
-
 func (self *IAVLNode) put(db Db, key Key, value Value) (_ *IAVLNode, updated bool) {
     if self == nil {
         return &IAVLNode{key: key, value: value, height: 1, size: 1, hash: nil}, false
@@ -240,14 +251,6 @@ func (self *IAVLNode) put(db Db, key Key, value Value) (_ *IAVLNode, updated boo
         self.calcHeightAndSize(db)
         return self.balance(db), updated
     }
-}
-
-func (self *IAVLNode) Remove(db Db, key Key) (newSelf Node, value Value, err error) {
-    newIAVLSelf, value, err := self.remove(db, key)
-    if newIAVLSelf != nil {
-        newSelf = newIAVLSelf
-    }
-    return
 }
 
 func (self *IAVLNode) remove(db Db, key Key) (newSelf *IAVLNode, value Value, err error) {
@@ -570,11 +573,4 @@ func (self *IAVLNode) lmd(db Db) (*IAVLNode) {
 
 func (self *IAVLNode) rmd(db Db) (*IAVLNode) {
     return self._md(func(node *IAVLNode)*IAVLNode { return node.rightFilled(db) })
-}
-
-func maxUint8(a, b uint8) uint8 {
-    if a > b {
-        return a
-    }
-    return b
 }
