@@ -14,7 +14,7 @@ import (
 )
 
 // GetClient gets a rpc client pointing to the test tendermint rpc
-func GetClient() *httpclient.HTTPClient {
+func GetClient() *httpclient.Client {
 	rpcAddr := rpctest.GetConfig().GetString("rpc_laddr")
 	return httpclient.New(rpcAddr, "/websocket")
 }
