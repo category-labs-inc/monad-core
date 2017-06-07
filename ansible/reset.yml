@@ -1,9 +1,13 @@
 ---
 
+#variable "service" is required
+
 - hosts: "{{ lookup('env','TF_VAR_TESTNET_NAME') }}"
-  user: root
   roles:
+    - { role: stop, service: tendermint }
     - stop
     - { role: cleanupconfig, when: not reconfig|default(false)|bool }
     - { role: config, testnet_name: "{{ lookup('env','TF_VAR_TESTNET_NAME') }}" }
     - start
+    - { role: start, service: tendermint }
+
