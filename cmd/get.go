@@ -22,23 +22,21 @@ import (
 
 // getCmd represents the get command
 var getCmd = &cobra.Command{
-	Use:   "get <name>",
+	Use:   "get [name]",
 	Short: "Get details of one key",
 	Long:  `Return public details of one local key.`,
-	RunE: func(cmd *cobra.Command, args []string) error {
-		if len(args) != 1 || len(args[0]) == 0 {
-			return errors.New("You must provide a name for the key")
-		}
-		name := args[0]
-
-		info, err := GetKeyManager().Get(name)
-		if err == nil {
-			printInfo(info)
-		}
-		return err
-	},
+	RunE:  runGetCmd,
 }
 
-func init() {
-	RootCmd.AddCommand(getCmd)
+func runGetCmd(cmd *cobra.Command, args []string) error {
+	if len(args) != 1 || len(args[0]) == 0 {
+		return errors.New("You must provide a name for the key")
+	}
+	name := args[0]
+
+	info, err := GetKeyManager().Get(name)
+	if err == nil {
+		printInfo(info)
+	}
+	return err
 }
