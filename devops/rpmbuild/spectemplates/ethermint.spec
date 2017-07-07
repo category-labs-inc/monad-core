@@ -32,7 +32,7 @@ cd %{name}-%{version}
 %{__cp} $GOPATH/src/github.com/tendermint/%{name}/setup/genesis.json .%{_sysconfdir}/%{name}/genesis.json
 %{__cp} -r $GOPATH/src/github.com/tendermint/%{name}/setup/keystore .%{_sysconfdir}/%{name}
 
-cp -r %{_topdir}/extrafiles/ethermint/* ./
+cp -r %{_topdir}/extrafiles/%{name}/* ./
 
 %{__chmod} -Rf a+rX,u+w,g-w,o-w .
 
