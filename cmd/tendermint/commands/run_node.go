@@ -9,15 +9,14 @@ import (
 	"github.com/tendermint/tendermint/types"
 )
 
-var runNodeCmd = &cobra.Command{
+var RunNodeCmd = &cobra.Command{
 	Use:   "node",
 	Short: "Run the tendermint node",
 	RunE:  runNode,
 }
 
 func init() {
-	AddNodeFlags(runNodeCmd)
-	RootCmd.AddCommand(runNodeCmd)
+	AddNodeFlags(RunNodeCmd)
 }
 
 // AddNodeFlags exposes some common configuration options on the command-line
