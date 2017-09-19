@@ -88,21 +88,15 @@ EXAMPLES = '''
     merge: no
     create: yes
 
-- name: Set file permissions
-  tomlconfig:
-    dest: /etc/config.toml
-    mode: 0600
-    owner: root
-    group: root
 '''
 
 RETURN = '''
-config:
-    description: The resultant configuration
-    type: str
-created:
-    description: True if the file was freshly created
+changed:
+    description: True if the configuration changed.
     type: bool
+msg:
+    description: Description of the change
+    type: str
 '''
 
 from ansible.module_utils.basic import AnsibleModule
