@@ -5,10 +5,9 @@ import (
 	"github.com/tendermint/go-crypto"
 )
 
-var cdc *amino.Codec
+var cdc *amino.Codec = amino.NewCodec()
 
 func init() {
-	cdc = amino.NewCodec()
 	crypto.RegisterAmino(cdc)
 	RegisterPacket(cdc)
 }
