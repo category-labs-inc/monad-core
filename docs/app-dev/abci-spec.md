@@ -1,5 +1,9 @@
 # ABCI Specification
 
+### XXX
+
+DEPRECATED: Moved [here](../spec/abci/abci.md)
+
 ## Message Types
 
 ABCI requests/responses are defined as simple Protobuf messages in [this
@@ -177,7 +181,8 @@ See below for more details on the message types and how they are used.
 - **Usage**:
   - Signals the beginning of a new block. Called prior to
     any DeliverTxs.
-  - The header is expected to at least contain the Height.
+  - The header contains the height, timestamp, and more - it exactly matches the
+    Tendermint block header. We may seek to generalize this in the future.
   - The `LastCommitInfo` and `ByzantineValidators` can be used to determine
     rewards and punishments for the validators. NOTE validators here do not
     include pubkeys.
@@ -253,7 +258,11 @@ See below for more details on the message types and how they are used.
 - **Usage**:
   - Signals the end of a block.
   - Called prior to each Commit, after all transactions.
-  - Validator set and consensus params are updated with the result.
+  - Validator updates returned for block H:
+    - apply to the NextValidatorsHash of block H+1
+    - apply to the ValidatorsHash (and thus the validator set) for block H+2
+    - apply to the RequestBeginBlock.LastCommitInfo (ie. the last validator set) for block H+3
+  - Consensus params returned for block H apply for block H+1
 
 ### Commit
 
